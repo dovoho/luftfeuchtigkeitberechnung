@@ -1,0 +1,577 @@
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Luftfeuchtigkeitsrechner – Lüftungsrechner</title>
+
+    <meta name="description"
+          content="Berechne die Luftfeuchtigkeit der Außenluft
+          bei Raumtemperatur und finde heraus, ob sich Lüften
+          zur Entfeuchtung lohnt.">
+
+    <style>
+        :root {
+            color-scheme: light dark;
+            --background: #f0f4f8;
+            --card: #ffffff;
+            --text: #1e293b;
+            --muted: #64748b;
+            --border: #e2e8f0;
+            --blue: #3b82f6;
+            --green: #16a34a;
+            --orange: #d97706;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --background: #0f172a;
+                --card: #1e293b;
+                --text: #f1f5f9;
+                --muted: #94a3b8;
+                --border: #334155;
+                --blue: #60a5fa;
+                --green: #4ade80;
+                --orange: #fbbf24;
+            }
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 24px 16px;
+            font-family: system-ui, -apple-system,
+                         BlinkMacSystemFont, sans-serif;
+            background: var(--background);
+            color: var(--text);
+        }
+
+        .container {
+            max-width: 760px;
+            margin: 20px auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            font-size: clamp(24px, 5vw, 34px);
+            margin-bottom: 8px;
+        }
+
+        h2 {
+            font-size: 19px;
+            margin: 0 0 20px;
+        }
+
+        p {
+            line-height: 1.6;
+        }
+
+        .muted {
+            color: var(--muted);
+            font-size: 14px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 16px;
+            box-shadow: 0 4px 15px #00000005;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        label, .bar-label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .value {
+            font-size: 17px;
+            font-weight: 700;
+            color: var(--blue);
+        }
+
+        input[type="range"] {
+            width: 100%;
+            margin: 16px 0 4px;
+            accent-color: var(--blue);
+            cursor: pointer;
+        }
+
+        .range-labels {
+            display: flex;
+            justify-content: space-between;
+            font-size: 11px;
+            color: var(--muted);
+        }
+
+        .absolute {
+            border-top: 1px solid var(--border);
+            padding-top: 16px;
+            font-size: 14px;
+            color: var(--muted);
+        }
+
+        .result {
+            text-align: center;
+            padding: 10px 0 25px;
+        }
+
+        .result-value {
+            font-size: 64px;
+            font-weight: 750;
+            letter-spacing: -3px;
+            color: var(--blue);
+            margin: 8px 0;
+        }
+
+        .bar-track {
+            height: 14px;
+            background: var(--border);
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 10px 0 22px;
+        }
+
+        .bar {
+            height: 100%;
+            border-radius: 10px;
+            transition: width 0.2s ease;
+        }
+
+        .bar-current {
+            background: #94a3b8;
+        }
+
+        .bar-outside {
+            background: var(--blue);
+        }
+
+        .recommendation {
+            border-top: 1px solid var(--border);
+            padding-top: 20px;
+            margin-top: 20px;
+        }
+
+        .recommendation h3 {
+            font-size: 18px;
+            margin: 0 0 10px;
+        }
+
+        .positive {
+            color: var(--green);
+        }
+
+        .negative {
+            color: var(--orange);
+        }
+
+        .neutral {
+            color: var(--muted);
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            background: var(--card);
+            color: var(--text);
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        button:hover {
+            border-color: var(--blue);
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 24px;
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        @media (max-width: 560px) {
+            .grid {
+                grid-template-columns: 1fr;
+                gap: 0;
+            }
+
+            .card {
+                padding: 20px;
+            }
+
+            .result-value {
+                font-size: 54px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<main class="container">
+
+    <header>
+        <h1>💧 Luftfeuchtigkeitsrechner</h1>
+        <p class="muted">
+            Finde heraus, ob sich Lüften gerade lohnt.
+        </p>
+    </header>
+
+    <div class="grid">
+
+        <!-- Außenbedingungen -->
+        <section class="card">
+            <h2>🌤 Außenluft</h2>
+
+            <div class="input-group">
+                <label for="outsideTemp">
+                    Temperatur
+                    <span class="value" id="outsideTempValue"></span>
+                </label>
+
+                <input type="range" id="outsideTemp"
+                       min="-20" max="40" step="1" value="0">
+
+                <div class="range-labels">
+                    <span>−20 °C</span>
+                    <span>40 °C</span>
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label for="outsideHumidity">
+                    Luftfeuchtigkeit
+                    <span class="value" id="outsideHumidityValue"></span>
+                </label>
+
+                <input type="range" id="outsideHumidity"
+                       min="0" max="100" step="1" value="70">
+
+                <div class="range-labels">
+                    <span>0 %</span>
+                    <span>100 %</span>
+                </div>
+            </div>
+
+            <div class="absolute">
+                Absolute Luftfeuchtigkeit:
+                <strong id="outsideAbsolute"></strong>
+            </div>
+        </section>
+
+        <!-- Innenbedingungen -->
+        <section class="card">
+            <h2>🏠 Raumluft</h2>
+
+            <div class="input-group">
+                <label for="insideTemp">
+                    Temperatur
+                    <span class="value" id="insideTempValue"></span>
+                </label>
+
+                <input type="range" id="insideTemp"
+                       min="5" max="35" step="1" value="21">
+
+                <div class="range-labels">
+                    <span>5 °C</span>
+                    <span>35 °C</span>
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label for="insideHumidity">
+                    Luftfeuchtigkeit
+                    <span class="value" id="insideHumidityValue"></span>
+                </label>
+
+                <input type="range" id="insideHumidity"
+                       min="0" max="100" step="1" value="55">
+
+                <div class="range-labels">
+                    <span>0 %</span>
+                    <span>100 %</span>
+                </div>
+            </div>
+
+            <div class="absolute">
+                Absolute Luftfeuchtigkeit:
+                <strong id="insideAbsolute"></strong>
+            </div>
+        </section>
+
+    </div>
+
+    <!-- Berechnungsergebnis -->
+    <section class="card" aria-live="polite">
+
+        <div class="result">
+            <div class="muted">
+                Relative Luftfeuchtigkeit der Außenluft
+                bei Raumtemperatur
+            </div>
+
+            <div class="result-value" id="result"></div>
+
+            <div class="muted" id="resultDescription"></div>
+        </div>
+
+        <div class="bar-label">
+            <span>Aktuelle Raumluft</span>
+            <strong id="currentLabel"></strong>
+        </div>
+
+        <div class="bar-track">
+            <div class="bar bar-current" id="currentBar"></div>
+        </div>
+
+        <div class="bar-label">
+            <span>Temperierte Außenluft</span>
+            <strong id="outsideLabel"></strong>
+        </div>
+
+        <div class="bar-track">
+            <div class="bar bar-outside" id="outsideBar"></div>
+        </div>
+
+        <div class="recommendation">
+            <h3 id="recommendationTitle"></h3>
+            <p id="recommendationText"></p>
+            <div class="muted" id="difference"></div>
+        </div>
+
+    </section>
+
+    <button id="resetButton">
+        ↻ Werte zurücksetzen
+    </button>
+
+    <!-- Erklärung -->
+    <section class="card" style="margin-top: 16px;">
+        <h2>Wie funktioniert die Berechnung?</h2>
+
+        <p class="muted">
+            Kalte Luft hat einen niedrigeren
+            Sättigungsdampfdruck als warme Luft.
+            Wird Außenluft erwärmt, sinkt ihre relative
+            Luftfeuchtigkeit, sofern keine zusätzliche
+            Feuchtigkeit aufgenommen wird.
+        </p>
+
+        <p class="muted">
+            Der Rechner verwendet die Magnus-Formel
+            zur Berechnung des Sättigungsdampfdrucks.
+            Das Ergebnis zeigt den theoretischen Wert
+            bei Raumtemperatur und annähernd
+            konstantem Luftdruck.
+        </p>
+
+        <p class="muted">
+            Beim tatsächlichen Lüften vermischt sich
+            die Außenluft mit der vorhandenen Raumluft.
+            Deshalb wird der berechnete Wert in der
+            Regel nicht sofort erreicht.
+        </p>
+    </section>
+
+    <footer>
+        Luftfeuchtigkeitsrechner · Magnus-Formel
+        · Berechnung ohne externe Dienste
+    </footer>
+
+</main>
+
+<script>
+    // HTML-Elemente abrufen
+    const $ = id => document.getElementById(id);
+
+    const inputs = [
+        "outsideTemp",
+        "outsideHumidity",
+        "insideTemp",
+        "insideHumidity"
+    ];
+
+    // Zahlen mit deutschem Dezimaltrennzeichen
+    function format(value) {
+        return value.toLocaleString("de-DE", {
+            minimumFractionDigits: 1,
+            maximumFractionDigits: 1
+        });
+    }
+
+    // Sättigungsdampfdruck in hPa
+    // Magnus-Formel über flüssigem Wasser
+    function saturationPressure(temp) {
+        return 6.112 * Math.exp(
+            (17.62 * temp) / (243.12 + temp)
+        );
+    }
+
+    // Tatsächlicher Wasserdampfpartialdruck in hPa
+    function vaporPressure(temp, humidity) {
+        return saturationPressure(temp) * humidity / 100;
+    }
+
+    // Absolute Luftfeuchtigkeit in g/m³
+    function absoluteHumidity(temp, humidity) {
+        return 216.7 * vaporPressure(temp, humidity)
+               / (273.15 + temp);
+    }
+
+    // Relative Luftfeuchtigkeit nach Temperaturänderung
+    function convertedHumidity(outTemp, outHumidity, inTemp) {
+        return 100 * vaporPressure(outTemp, outHumidity)
+               / saturationPressure(inTemp);
+    }
+
+    // Hauptberechnung
+    function calculate() {
+
+        const outTemp = Number($("outsideTemp").value);
+        const outHumidity = Number($("outsideHumidity").value);
+
+        const inTemp = Number($("insideTemp").value);
+        const inHumidity = Number($("insideHumidity").value);
+
+        // Anzeigen der Schieberegler aktualisieren
+        $("outsideTempValue").textContent = outTemp + " °C";
+        $("outsideHumidityValue").textContent = outHumidity + " %";
+
+        $("insideTempValue").textContent = inTemp + " °C";
+        $("insideHumidityValue").textContent = inHumidity + " %";
+
+        // Absolute Luftfeuchtigkeit berechnen
+        const outAbsolute = absoluteHumidity(
+            outTemp, outHumidity
+        );
+
+        const inAbsolute = absoluteHumidity(
+            inTemp, inHumidity
+        );
+
+        $("outsideAbsolute").textContent =
+            format(outAbsolute) + " g/m³";
+
+        $("insideAbsolute").textContent =
+            format(inAbsolute) + " g/m³";
+
+        // Umgerechnete relative Luftfeuchtigkeit
+        const rawResult = convertedHumidity(
+            outTemp, outHumidity, inTemp
+        );
+
+        // Bei Übersättigung ist Kondensation möglich
+        const result = Math.min(100, rawResult);
+
+        const difference = inHumidity - result;
+
+        // Ergebnis anzeigen
+        $("result").textContent = format(result) + " %";
+
+        $("resultDescription").textContent =
+            "Bei " + inTemp + " °C Raumtemperatur";
+
+        // Vergleichsbalken aktualisieren
+        $("currentLabel").textContent = inHumidity + " %";
+        $("outsideLabel").textContent = format(result) + " %";
+
+        $("currentBar").style.width = inHumidity + "%";
+        $("outsideBar").style.width = result + "%";
+
+        // Lüftungsempfehlung
+        const title = $("recommendationTitle");
+        const text = $("recommendationText");
+
+        if (difference > 1) {
+
+            title.textContent = "✓ Lüften entfeuchtet";
+            title.className = "positive";
+
+            text.textContent =
+                "Die Außenluft enthält bezogen auf die " +
+                "Raumtemperatur weniger Feuchtigkeit. " +
+                "Durch Lüften kannst du die " +
+                "Luftfeuchtigkeit im Raum senken.";
+
+        } else if (difference < -1) {
+
+            title.textContent = "⚠ Lüften erhöht die Feuchtigkeit";
+            title.className = "negative";
+
+            text.textContent =
+                "Die Außenluft ist bei Raumtemperatur " +
+                "feuchter als die vorhandene Raumluft. " +
+                "Lüften ist zur Entfeuchtung momentan " +
+                "nicht geeignet.";
+
+        } else {
+
+            title.textContent = "≈ Kaum Veränderung";
+            title.className = "neutral";
+
+            text.textContent =
+                "Die Feuchtigkeit der Außenluft und " +
+                "der Raumluft ist nahezu gleich.";
+
+        }
+
+        $("difference").textContent =
+            "Theoretischer Unterschied: " +
+            format(Math.abs(difference)) +
+            " Prozentpunkte.";
+
+        if (rawResult > 100) {
+            $("difference").textContent +=
+                " Bei der Abkühlung kann Kondenswasser entstehen.";
+        }
+    }
+
+    // Live-Berechnung bei jeder Änderung
+    inputs.forEach(id => {
+        $(id).addEventListener("input", calculate);
+    });
+
+    // Standardwerte wiederherstellen
+    $("resetButton").addEventListener("click", () => {
+        $("outsideTemp").value = 0;
+        $("outsideHumidity").value = 70;
+        $("insideTemp").value = 21;
+        $("insideHumidity").value = 55;
+
+        calculate();
+    });
+
+    // Berechnung beim Laden der Webseite
+    calculate();
+</script>
+
+</body>
+</html>
